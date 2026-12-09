@@ -1,4 +1,4 @@
-# VERSIONE: v2.4 (Algoritmo di ricerca a cascata N -> N-1 -> 1 su parole ordinate)
+# VERSIONE: v2.5 (Progressive Backfill N -> N-1 -> 1 fino al raggiungimento di limit)
 from flask import Flask, jsonify, request
 import json
 import os
@@ -9,7 +9,7 @@ import urllib.request
 
 app = Flask(__name__)
 
-VERSION = "v2.4"
+VERSION = "v2.5"
 BASE_URL = "https://" + "eutils.ncbi.nlm.nih.gov" + "/entrez/eutils"
 
 NCBI_API_KEY = os.environ.get("NCBI_API_KEY", "")
@@ -31,7 +31,7 @@ def chiama_api_pubmed(endpoint: str, parametri: dict) -> dict:
     richiesta = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "Mozilla/5.0 (compatible; PubMedMicroservice/2.4)",
+            "User-Agent": "Mozilla/5.0 (compatible; PubMedMicroservice/2.5)",
             "Accept": "application/json",
         },
     )
@@ -44,7 +44,6 @@ def chiama_api_pubmed(endpoint: str, parametri: dict) -> dict:
 
 
 def estrai_termini(raw_key: str) -> list[str]:
-    # Separa per virgola o punto e virgola, rimuove spazi superflui e duplicati preservando l'ordine
     parti = re.split(r"[,;]+", raw_key)
     termini = []
     for p in parti:
@@ -69,26 +68,30 @@ def esegui_esearch(term_query: str, numero_articoli: int) -> list[str]:
 
 
 def cerca_articoli(parola_chiave: str, numero_articoli: int = 5) -> list[dict]:
-    # Se l'utente passa una query booleana PubMed manuale (es. con [Title] o AND/OR), eseguila direttamente
     if any(token in parola_chiave for token in ("[", " AND ", " OR ", " NOT ")):
         lista_pmid = esegui_esearch(parola_chiave, numero_articoli)
     else:
         termini = estrai_termini(parola_chiave)
         lista_pmid = []
 
-        # Ricerca a cascata: prova con N termini, poi N-1, ..., fino a 1 (sempre nell'ordine inserito)
+        # Riempimento progressivo: scala da N a 1 finché non raggiunge numero_articoli
         for k in range(len(termini), 0, -1):
+            if len(lista_pmid) >= numero_articoli:
+                break
+
             sottoinsieme = termini[:k]
             if k > 1:
-                # Con 2+ termini in AND: cerca in Title/Abstract per combinare i concetti
                 query = " AND ".join(f'"{t}"[Title/Abstract]' for t in sottoinsieme)
             else:
-                # Con 1 solo termine rimasto: restringi a [Title] per massima pertinenza
                 query = f'"{sottoinsieme[0]}"[Title]'
 
-            lista_pmid = esegui_esearch(query, numero_articoli)
-            if lista_pmid:
-                break
+            # Chiede qualche risultato in più per compensare eventuali PMID già raccolti ai livelli superiori
+            candidati = esegui_esearch(query, numero_articoli + len(lista_pmid))
+            for pmid in candidati:
+                if pmid not in lista_pmid:
+                    lista_pmid.append(pmid)
+                    if len(lista_pmid) >= numero_articoli:
+                        break
 
     if not lista_pmid:
         return []
