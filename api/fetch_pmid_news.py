@@ -1,17 +1,16 @@
-# VERSIONE: v2.0 (Flask WSGI per Vercel + PubMed E-utilities)
+# VERSIONE: v2.1 (Flask WSGI + Diagnostica URL PubMed)
 from flask import Flask, jsonify, request
 import json
 import os
+import urllib.error
 import urllib.parse
 import urllib.request
 
 app = Flask(__name__)
 
-VERSION = "v2.0"
+VERSION = "v2.1"
 BASE_URL = "https://nih.gov"
 
-# Legge la chiave da Vercel (Settings -> Environment Variables -> NCBI_API_KEY).
-# Se non impostata, resta "" e PubMed risponde comunque (fino a 3 req/sec).
 NCBI_API_KEY = os.environ.get("NCBI_API_KEY", "")
 NCBI_TOOL = os.environ.get("NCBI_TOOL", "pubmed_rest_microservice")
 NCBI_EMAIL = os.environ.get("NCBI_EMAIL", "admin@example.com")
@@ -30,10 +29,18 @@ def chiama_api_pubmed(endpoint: str, parametri: dict) -> dict:
     url = f"{BASE_URL}/{endpoint}?{query}"
     richiesta = urllib.request.Request(
         url,
-        headers={"User-Agent": f"{NCBI_TOOL}/2.0"}
+        headers={
+            "User-Agent": "Mozilla/5.0 (compatible; PubMedMicroservice/2.1)",
+            "Accept": "application/json",
+        },
     )
-    with urllib.request.urlopen(richiesta, timeout=10) as risposta:
-        return json.loads(risposta.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(richiesta, timeout=10) as risposta:
+            return json.loads(risposta.read().decode("utf-8"))
+    except urllib.error.HTTPError as he:
+        # Nasconde l'eventuale api_key nel log diagnostico
+        safe_url = url.replace(NCBI_API_KEY, "***") if NCBI_API_KEY else url
+        raise RuntimeError(f"NCBI HTTP {he.code} ({he.reason}) su {safe_url}")
 
 
 def cerca_articoli(parola_chiave: str, numero_articoli: int = 5) -> list[dict]:
