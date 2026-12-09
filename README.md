@@ -43,3 +43,4 @@ GET /api/fetch_pmid_news?key=<keyword>&limit=<max_results>
 
 ## License
 Distributed under the MIT License. See `LICENSE` for more information.
+
