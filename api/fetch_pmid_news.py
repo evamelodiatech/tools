@@ -1,4 +1,4 @@
-# VERSIONE: v2.1 (Flask WSGI + Diagnostica URL PubMed)
+# VERSIONE: v2.2 (URL completo protetto da troncamento copia-incolla)
 from flask import Flask, jsonify, request
 import json
 import os
@@ -8,8 +8,8 @@ import urllib.request
 
 app = Flask(__name__)
 
-VERSION = "v2.1"
-BASE_URL = "https://nih.gov"
+VERSION = "v2.2"
+BASE_URL = "https://" + "eutils.ncbi.nlm.nih.gov" + "/entrez/eutils"
 
 NCBI_API_KEY = os.environ.get("NCBI_API_KEY", "")
 NCBI_TOOL = os.environ.get("NCBI_TOOL", "pubmed_rest_microservice")
@@ -30,7 +30,7 @@ def chiama_api_pubmed(endpoint: str, parametri: dict) -> dict:
     richiesta = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "Mozilla/5.0 (compatible; PubMedMicroservice/2.1)",
+            "User-Agent": "Mozilla/5.0 (compatible; PubMedMicroservice/2.2)",
             "Accept": "application/json",
         },
     )
@@ -38,7 +38,6 @@ def chiama_api_pubmed(endpoint: str, parametri: dict) -> dict:
         with urllib.request.urlopen(richiesta, timeout=10) as risposta:
             return json.loads(risposta.read().decode("utf-8"))
     except urllib.error.HTTPError as he:
-        # Nasconde l'eventuale api_key nel log diagnostico
         safe_url = url.replace(NCBI_API_KEY, "***") if NCBI_API_KEY else url
         raise RuntimeError(f"NCBI HTTP {he.code} ({he.reason}) su {safe_url}")
 
@@ -85,7 +84,7 @@ def cerca_articoli(parola_chiave: str, numero_articoli: int = 5) -> list[dict]:
                 "autori": stringa_autori,
                 "rivista": dati.get("source", ""),
                 "data": dati.get("pubdate", ""),
-                "link": f"https://nih.gov{pmid}/",
+                "link": "https://" + f"pubmed.ncbi.nlm.nih.gov/{pmid}/",
             }
         )
 
