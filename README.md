@@ -16,7 +16,7 @@ tools/
 
 ## Module 1: Serverless REST APIs (`/api`)
 
-### PubMed Literature Feed (`GET /api/pubmed`)
+### PubMed Literature Feed (`GET /api/fetch_pmid_news.py`)
 Zero-dependency Python serverless microservice querying official NCBI E-utilities (`esearch` + `esummary`) to retrieve the latest peer-reviewed publications matching a target keyword in `[Title/Abstract]`.
 
 #### Request
