@@ -5,11 +5,11 @@ A modular collection of Python utilities, serverless REST microservices, and aut
 ## Repository Structure
 ```text
 tools/
-├── api/                  # Serverless REST endpoints (Vercel-ready)
-│   └── pubmed.py         # Real-time PubMed literature feed API
-├── etl/                  # (Planned) Batch data ingestion & transformation pipelines for Power BI
-├── LICENSE               # MIT License
-└── README.md             # Architecture & documentation
+├── api/                    # Serverless REST endpoints (Vercel-ready)
+│   └── fetch_pmid_news.py  # Real-time PubMed literature feed API
+├── etl/                    # (Planned) Batch data ingestion & transformation pipelines for Power BI
+├── LICENSE                 # MIT License
+└── README.md               # Architecture & documentation
 ```
 
 ---
@@ -21,7 +21,7 @@ Zero-dependency Python serverless microservice querying official NCBI E-utilitie
 
 #### Request
 ```http
-GET /api/pubmed?key=<keyword>&limit=<max_results>
+GET /api/fetch_pmid_news?key=<keyword>&limit=<max_results>
 ```
 
 | Parameter | Type | Required | Default | Description |
