@@ -1,14 +1,15 @@
-# VERSIONE: v2.2 (URL completo protetto da troncamento copia-incolla)
+# VERSIONE: v2.4 (Algoritmo di ricerca a cascata N -> N-1 -> 1 su parole ordinate)
 from flask import Flask, jsonify, request
 import json
 import os
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
 
 app = Flask(__name__)
 
-VERSION = "v2.2"
+VERSION = "v2.4"
 BASE_URL = "https://" + "eutils.ncbi.nlm.nih.gov" + "/entrez/eutils"
 
 NCBI_API_KEY = os.environ.get("NCBI_API_KEY", "")
@@ -30,7 +31,7 @@ def chiama_api_pubmed(endpoint: str, parametri: dict) -> dict:
     richiesta = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "Mozilla/5.0 (compatible; PubMedMicroservice/2.2)",
+            "User-Agent": "Mozilla/5.0 (compatible; PubMedMicroservice/2.4)",
             "Accept": "application/json",
         },
     )
@@ -42,18 +43,53 @@ def chiama_api_pubmed(endpoint: str, parametri: dict) -> dict:
         raise RuntimeError(f"NCBI HTTP {he.code} ({he.reason}) su {safe_url}")
 
 
-def cerca_articoli(parola_chiave: str, numero_articoli: int = 5) -> list[dict]:
-    risultato_ricerca = chiama_api_pubmed(
+def estrai_termini(raw_key: str) -> list[str]:
+    # Separa per virgola o punto e virgola, rimuove spazi superflui e duplicati preservando l'ordine
+    parti = re.split(r"[,;]+", raw_key)
+    termini = []
+    for p in parti:
+        pulito = p.strip()
+        if pulito and pulito.lower() not in [t.lower() for t in termini]:
+            termini.append(pulito)
+    return termini
+
+
+def esegui_esearch(term_query: str, numero_articoli: int) -> list[str]:
+    risultato = chiama_api_pubmed(
         "esearch.fcgi",
         {
             "db": "pubmed",
-            "term": f"{parola_chiave}[Title/Abstract]",
+            "term": term_query,
             "retmax": numero_articoli,
             "sort": "pub_date",
             "retmode": "json",
         },
     )
-    lista_pmid = risultato_ricerca.get("esearchresult", {}).get("idlist", [])
+    return risultato.get("esearchresult", {}).get("idlist", [])
+
+
+def cerca_articoli(parola_chiave: str, numero_articoli: int = 5) -> list[dict]:
+    # Se l'utente passa una query booleana PubMed manuale (es. con [Title] o AND/OR), eseguila direttamente
+    if any(token in parola_chiave for token in ("[", " AND ", " OR ", " NOT ")):
+        lista_pmid = esegui_esearch(parola_chiave, numero_articoli)
+    else:
+        termini = estrai_termini(parola_chiave)
+        lista_pmid = []
+
+        # Ricerca a cascata: prova con N termini, poi N-1, ..., fino a 1 (sempre nell'ordine inserito)
+        for k in range(len(termini), 0, -1):
+            sottoinsieme = termini[:k]
+            if k > 1:
+                # Con 2+ termini in AND: cerca in Title/Abstract per combinare i concetti
+                query = " AND ".join(f'"{t}"[Title/Abstract]' for t in sottoinsieme)
+            else:
+                # Con 1 solo termine rimasto: restringi a [Title] per massima pertinenza
+                query = f'"{sottoinsieme[0]}"[Title]'
+
+            lista_pmid = esegui_esearch(query, numero_articoli)
+            if lista_pmid:
+                break
+
     if not lista_pmid:
         return []
 
