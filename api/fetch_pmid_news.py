@@ -1,42 +1,39 @@
-#!/usr/bin/env python3
-# VERSIONE: v1.8 - IPv4 forzato + PubMed Ufficiale con NCBI API Key
+# VERSIONE: v2.0 (Flask WSGI per Vercel + PubMed E-utilities)
+from flask import Flask, jsonify, request
 import json
 import os
-import socket
 import urllib.parse
 import urllib.request
 
-VERSION = "v1.8"
-BASE_URL = "https://nih.gov"
-NCBI_API_KEY = "dd823a09c63259d026653fb9475b0d469607"
+app = Flask(__name__)
 
-# Forza tutta la libreria di rete Python a usare solo IPv4 (risolve i blocchi IPv6 di Aruba)
-_orig_getaddrinfo = socket.getaddrinfo
-def _ipv4_only_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
-    return _orig_getaddrinfo(host, port, socket.AF_INET, type, proto, flags)
-socket.getaddrinfo = _ipv4_only_getaddrinfo
+VERSION = "v2.0"
+BASE_URL = "https://nih.gov"
+
+# Legge la chiave da Vercel (Settings -> Environment Variables -> NCBI_API_KEY).
+# Se non impostata, resta "" e PubMed risponde comunque (fino a 3 req/sec).
+NCBI_API_KEY = os.environ.get("NCBI_API_KEY", "")
+NCBI_TOOL = os.environ.get("NCBI_TOOL", "pubmed_rest_microservice")
+NCBI_EMAIL = os.environ.get("NCBI_EMAIL", "admin@example.com")
 
 
 def chiama_api_pubmed(endpoint: str, parametri: dict) -> dict:
     parametri_completi = {
         **parametri,
-        "api_key": NCBI_API_KEY,
-        "tool": "inatural_joomla_widget",
-        "email": "info@inatural.it",
+        "tool": NCBI_TOOL,
+        "email": NCBI_EMAIL,
     }
+    if NCBI_API_KEY:
+        parametri_completi["api_key"] = NCBI_API_KEY
+
     query = urllib.parse.urlencode(parametri_completi)
     url = f"{BASE_URL}/{endpoint}?{query}"
-
     richiesta = urllib.request.Request(
         url,
-        headers={
-            "User-Agent": "Mozilla/5.0 (compatible; iNaturalJoomlaWidget/1.8; +https://inatural.it)",
-            "Accept": "application/json",
-        },
+        headers={"User-Agent": f"{NCBI_TOOL}/2.0"}
     )
-    with urllib.request.urlopen(richiesta, timeout=15) as risposta:
-        raw_body = risposta.read().decode("utf-8-sig", errors="replace").strip()
-        return json.loads(raw_body)
+    with urllib.request.urlopen(richiesta, timeout=10) as risposta:
+        return json.loads(risposta.read().decode("utf-8"))
 
 
 def cerca_articoli(parola_chiave: str, numero_articoli: int = 5) -> list[dict]:
@@ -88,28 +85,22 @@ def cerca_articoli(parola_chiave: str, numero_articoli: int = 5) -> list[dict]:
     return elenco_pulito
 
 
-def main():
-    print("Content-Type: application/json; charset=utf-8\n")
-
-    query_string = os.environ.get("QUERY_STRING", "")
-    parametri = urllib.parse.parse_qs(query_string)
-
-    keyword = parametri.get("key", [""])[0].strip()
-    try:
-        limit = int(parametri.get("limit", ["5"])[0])
-    except ValueError:
-        limit = 5
+@app.route("/api/fetch_pmid_news", methods=["GET"])
+def fetch_pmid_news():
+    keyword = request.args.get("key", "").strip()
+    limit = request.args.get("limit", default=5, type=int)
 
     if not keyword:
-        print(json.dumps({"version": VERSION, "articoli": []}))
-        return
+        risposta = jsonify({"version": VERSION, "errore": "Parametro 'key' mancante"})
+        risposta.headers["Access-Control-Allow-Origin"] = "*"
+        return risposta, 400
 
     try:
         articoli = cerca_articoli(keyword, numero_articoli=limit)
-        print(json.dumps(articoli, ensure_ascii=False))
+        risposta = jsonify(articoli)
+        risposta.headers["Access-Control-Allow-Origin"] = "*"
+        return risposta
     except Exception as exc:
-        print(json.dumps({"version": VERSION, "errore": str(exc)}))
-
-
-if __name__ == "__main__":
-    main()
+        risposta = jsonify({"version": VERSION, "errore": str(exc)})
+        risposta.headers["Access-Control-Allow-Origin"] = "*"
+        return risposta, 500
