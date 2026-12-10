@@ -1,3 +1,8 @@
+"""
+PubMed Literature Feed Microservice
+Author: Eva Melodia
+Copyright (c) 2026 Eva Melodia - Licensed under the MIT License
+"""
 # VERSIONE: v2.5 (Progressive Backfill N -> N-1 -> 1 fino al raggiungimento di limit)
 from flask import Flask, jsonify, request
 import json
