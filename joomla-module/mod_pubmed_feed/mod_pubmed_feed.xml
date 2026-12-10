@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="module" client="site" method="upgrade">
+    <name>PubMed Literature Feed</name>
+    <author>Eva Melodia</author> e <copyright>Copyright (c) 2026 Eva Melodia. Licensed under the MIT License.</copyright>
+    <version>1.0.0</version>
+    <description>Mostra gli ultimi studi PubMed in base alla Master Key dell'articolo corrente.</description>
+    <files>
+        <filename module="mod_pubmed_feed">mod_pubmed_feed.php</filename>
+        <folder>tmpl</folder>
+    </files>
+    <config>
+        <fields name="params">
+            <fieldset name="basic">
+                <field
+                    name="api_endpoint"
+                    type="url"
+                    default="https://your-vercel-app.vercel.app/api/fetch_pmid_news"
+                    label="URL Microservizio Python"
+                    description="Endpoint REST che restituisce il JSON degli studi PubMed."
+                />
+                <field
+                    name="field_name"
+                    type="text"
+                    default="master-key"
+                    label="Alias Campo Custom"
+                    description="Nome (alias) del campo custom creato in Contenuti -> Campi."
+                />
+                <field
+                    name="max_items"
+                    type="number"
+                    default="5"
+                    min="1"
+                    max="20"
+                    label="Numero articoli da mostrare"
+                />
+            </fieldset>
+        </fields>
+    </config>
+</extension>
