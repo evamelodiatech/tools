@@ -1,10 +1,138 @@
-<install>
-    <sql>
-        <file driver="mysql" charset="utf8">sql/install.mysql.utf8.sql</file>
-    </sql>
-</install>
-<uninstall>
-    <sql>
-        <file driver="mysql" charset="utf8">sql/uninstall.mysql.utf8.sql</file>
-    </sql>
-</uninstall>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- File: joomla-module/mod_health_news/mod_health_news.xml | Version: 1.0.0 -->
+<extension type="module" client="site" method="upgrade">
+    <name>MOD_HEALTH_NEWS</name>
+    <author>Eva Melodia</author>
+    <creationDate>2026-12</creationDate>
+    <copyright>Copyright (C) 2026 Eva Melodia - INatural.it. All rights reserved.</copyright>
+    <license>GNU General Public License version 2 or later</license>
+    <authorEmail>admin@inatural.it</authorEmail>
+    <authorUrl>https://inatural.it</authorUrl>
+    <version>1.0.0</version>
+    <description>MOD_HEALTH_NEWS_XML_DESCRIPTION</description>
+
+    <namespace path="src">INatural\Module\HealthNews</namespace>
+
+    <install>
+        <sql>
+            <file driver="mysql" charset="utf8">sql/install.mysql.utf8.sql</file>
+        </sql>
+    </install>
+
+    <uninstall>
+        <sql>
+            <file driver="mysql" charset="utf8">sql/uninstall.mysql.utf8.sql</file>
+        </sql>
+    </uninstall>
+
+    <files>
+        <folder module="mod_health_news">services</folder>
+        <folder>src</folder>
+        <folder>tmpl</folder>
+        <folder>sql</folder>
+        <folder>language</folder>
+    </files>
+
+    <languages>
+        <language tag="it-IT">language/it-IT/mod_health_news.ini</language>
+        <language tag="it-IT">language/it-IT/mod_health_news.sys.ini</language>
+    </languages>
+
+    <config>
+        <fields name="params">
+            <fieldset name="basic" label="MOD_HEALTH_NEWS_FIELDSET_BASIC_LABEL">
+                <field
+                    name="default_filter"
+                    type="list"
+                    default="natural"
+                    label="MOD_HEALTH_NEWS_FIELD_DEFAULT_FILTER_LABEL"
+                    description="MOD_HEALTH_NEWS_FIELD_DEFAULT_FILTER_DESC"
+                >
+                    <option value="natural">MOD_HEALTH_NEWS_OPTION_NATURAL</option>
+                    <option value="all">MOD_HEALTH_NEWS_OPTION_ALL</option>
+                    <option value="free">MOD_HEALTH_NEWS_OPTION_FREE</option>
+                </field>
+
+                <field
+                    name="items_per_page"
+                    type="number"
+                    default="20"
+                    min="5"
+                    max="100"
+                    step="5"
+                    label="MOD_HEALTH_NEWS_FIELD_LIMIT_LABEL"
+                    description="MOD_HEALTH_NEWS_FIELD_LIMIT_DESC"
+                />
+
+                <field
+                    name="show_summary"
+                    type="radio"
+                    layout="joomla.form.field.radio.switcher"
+                    default="1"
+                    label="MOD_HEALTH_NEWS_FIELD_SHOW_SUMMARY_LABEL"
+                >
+                    <option value="0">JNO</option>
+                    <option value="1">JYES</option>
+                </field>
+
+                <field
+                    name="show_matched_keyword"
+                    type="radio"
+                    layout="joomla.form.field.radio.switcher"
+                    default="1"
+                    label="MOD_HEALTH_NEWS_FIELD_SHOW_KEYWORD_LABEL"
+                >
+                    <option value="0">JNO</option>
+                    <option value="1">JYES</option>
+                </field>
+            </fieldset>
+
+            <fieldset name="etl" label="MOD_HEALTH_NEWS_FIELDSET_ETL_LABEL">
+                <field
+                    name="api_endpoint"
+                    type="url"
+                    default=""
+                    hint="https://vercel.app"
+                    label="MOD_HEALTH_NEWS_FIELD_API_URL_LABEL"
+                    description="MOD_HEALTH_NEWS_FIELD_API_URL_DESC"
+                />
+
+                <field
+                    name="api_token"
+                    type="password"
+                    default=""
+                    filter="raw"
+                    label="MOD_HEALTH_NEWS_FIELD_API_TOKEN_LABEL"
+                    description="MOD_HEALTH_NEWS_FIELD_API_TOKEN_DESC"
+                />
+
+                <field
+                    name="cron_secret"
+                    type="password"
+                    default=""
+                    filter="raw"
+                    label="MOD_HEALTH_NEWS_FIELD_CRON_SECRET_LABEL"
+                    description="MOD_HEALTH_NEWS_FIELD_CRON_SECRET_DESC"
+                />
+
+                <field
+                    name="exclude_keywords"
+                    type="textarea"
+                    rows="3"
+                    default=""
+                    label="MOD_HEALTH_NEWS_FIELD_EXCLUDE_KW_LABEL"
+                    description="MOD_HEALTH_NEWS_FIELD_EXCLUDE_KW_DESC"
+                />
+            </fieldset>
+
+            <fieldset name="advanced">
+                <field
+                    name="moduleclass_sfx"
+                    type="textarea"
+                    rows="2"
+                    label="COM_MODULES_FIELD_MODULECLASS_SFX_LABEL"
+                />
+            </fieldset>
+        </fields>
+    </config>
+</extension>
