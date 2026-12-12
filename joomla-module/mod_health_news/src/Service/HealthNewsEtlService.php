@@ -1,7 +1,7 @@
 <?php
 /**
  * File: joomla-module/mod_health_news/src/Service/HealthNewsEtlService.php
- * @version 1.0.0
+ * @version 1.0.1
  */
 
 declare(strict_types=1);
@@ -16,7 +16,7 @@ use RuntimeException;
 
 final class HealthNewsEtlService
 {
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.0.1';
 
     private DatabaseInterface $database;
     private Registry $moduleParams;
@@ -117,13 +117,8 @@ final class HealthNewsEtlService
     }
 
     /**
-     * Estrae i titoli dei tag pubblicati da #__tags (escludendo il nodo ROOT level 0).
-     *
-     * @return array<int, string>
-     */
-    /**
      * Estrae le parole chiave dal campo `note` dei tag pubblicati in #__tags
-     * (escludendo il nodo ROOT level 0). Supporta valori singoli o liste separate da virgola/a capo.
+     * (escludendo il nodo ROOT level 0).
      *
      * @return array<int, string>
      */
@@ -290,3 +285,48 @@ final class HealthNewsEtlService
             $publishedAt = trim((string) ($article['published_at'] ?? ''));
 
             if ($articleHash === '' || $source === '' || $title === '' || $url === '' || $publishedAt === '') {
+                continue;
+            }
+
+            $summary = isset($article['summary']) && $article['summary'] !== null
+                ? $this->database->quote(mb_substr((string) $article['summary'], 0, 500))
+                : 'NULL';
+
+            $newsType = ($article['news_type'] ?? 'generale') === 'natural' ? 'natural' : 'generale';
+
+            $matchedKeyword = isset($article['matched_keyword']) && $article['matched_keyword'] !== null
+                ? $this->database->quote(mb_substr((string) $article['matched_keyword'], 0, 100))
+                : 'NULL';
+
+            $sql = sprintf(
+                'INSERT IGNORE INTO %s (%s, %s, %s, %s, %s, %s, %s, %s) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)',
+                $this->database->quoteName('#__inatural_health_news'),
+                $this->database->quoteName('article_hash'),
+                $this->database->quoteName('source'),
+                $this->database->quoteName('title'),
+                $this->database->quoteName('summary'),
+                $this->database->quoteName('url'),
+                $this->database->quoteName('published_at'),
+                $this->database->quoteName('news_type'),
+                $this->database->quoteName('matched_keyword'),
+                $this->database->quote($articleHash),
+                $this->database->quote(mb_substr($source, 0, 100)),
+                $this->database->quote(mb_substr($title, 0, 255)),
+                $summary,
+                $this->database->quote(mb_substr($url, 0, 512)),
+                $this->database->quote($publishedAt),
+                $this->database->quote($newsType),
+                $matchedKeyword
+            );
+
+            $this->database->setQuery($sql);
+            $this->database->execute();
+
+            if ($this->database->getAffectedRows() > 0) {
+                $insertedCounter++;
+            }
+        }
+
+        return $insertedCounter;
+    }
+}
